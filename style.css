@@ -95,3 +95,7 @@ input[type=date]{font:inherit;padding:.5rem;border:2px solid var(--line);border-
 .desc{font-size:.88rem;color:var(--ink);margin:.35rem 0 .1rem;line-height:1.45}
 .desc.ps{color:var(--sub);font-size:.82rem;margin:.4rem 0 0}
 .introbox h2 small{font-size:.8rem;color:var(--sub);font-weight:500}
+
+.daynav{padding:.6rem;margin-bottom:.8rem}
+.daynav .mid{font-size:.9rem}
+.note.away{display:flex;align-items:center;justify-content:space-between;gap:.6rem}

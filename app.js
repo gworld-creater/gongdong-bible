@@ -81,7 +81,7 @@ function backlog() {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- 동작 ---------- */
-let tab = 'today', selWeek = null, openBook = null;
+let tab = 'today', selWeek = null, openBook = null, viewDay = null;   // viewDay: 오늘 화면에서 넘겨 보는 일차(null이면 오늘)
 function toggleChapter(k) { if (state.read[k]) delete state.read[k]; else state.read[k] = todayISO(); save(); render(); }
 function toggleDay(i) {
   const day = DAYS[i], t = todayISO();
@@ -114,8 +114,9 @@ const dayBtn = day => '<button class="dbtn' + (dayDone(day) ? ' on' : '') + '" d
   (dayDone(day) ? '✓ 완료' : '하루 전체') + '</button>';
 
 function viewToday() {
-  const ti = todayIdx(), day = DAYS[clampIdx(ti)], wk = PLAN.weeks[day.w];
+  const ti = todayIdx(), tIdx = clampIdx(ti), cur = viewDay === null ? tIdx : viewDay, day = DAYS[cur], wk = PLAN.weeks[day.w];
   let h = '';
+  if (cur !== tIdx) h += '<div class="note away"><span>' + (cur > tIdx ? '미리 보는 중: 오늘보다 ' + (cur - tIdx) + '일 뒤 분량' : '지난 분량 보는 중: 오늘보다 ' + (tIdx - cur) + '일 앞') + '</span><button class="btn ghost small" data-act="today">오늘로</button></div>';
   if (ti < 0) h += '<div class="note">읽기표 시작(' + state.start + ')까지 ' + (-ti) + '일 남았습니다. 아래는 첫날 분량입니다.</div>';
   if (ti > NDAYS - 1) h += '<div class="note">읽기표 일정이 끝났습니다. 마지막 날 분량을 보여 드립니다.</div>';
   h += '<div class="greet"><b>' + esc(CONFIG.church) + '</b><div>' + esc(CONFIG.greeting) + '</div>' + (CONFIG.notice ? '<div class="notice">📢 ' + esc(CONFIG.notice) + '</div>' : '') + '</div>';
@@ -124,7 +125,7 @@ function viewToday() {
     '<div class="sub">' + md(addDays(state.start, day.i)) + ' · ' + esc(wk.title) + '</div></div>' +
     (done ? '<span class="tag ok">완료</span>' : '') + '</div>' +
     '<div class="big" style="margin-top:.6rem">' + esc(segLabel(day)) + '</div><div class="desc">' + esc(day.t) + '</div>' + chips(day) + '<div class="desc ps">' + esc(day.pt) + '</div>' +
-    '<button class="btn' + (done ? ' done' : '') + '" data-day="' + day.i + '">' + (done ? '✓ 오늘 분량 완료 (누르면 해제)' : '오늘 분량 모두 읽음') + '</button></div>';
+    '<button class="btn' + (done ? ' done' : '') + '" data-day="' + day.i + '">' + (done ? '✓ ' + (cur === tIdx ? '오늘' : '이 날') + ' 분량 완료 (누르면 해제)' : (cur === tIdx ? '오늘' : '이 날') + ' 분량 모두 읽음') + '</button></div>';
 
   const late = backlog();
   if (late.length) {
@@ -136,11 +137,11 @@ function viewToday() {
 
   const [wr, wtt] = weekFrac(day.w);
   h += '<div class="card"><div class="stats"><div class="stat"><b>' + streak() + '일</b><span class="sub">연속 읽은 날</span></div>' +
-    '<div class="stat"><b>' + fmt(wr) + ' / ' + fmt(wtt) + '장</b><span class="sub">이번 주 읽은 장</span></div></div></div>';
-  if (day.i < NDAYS - 1) {
-    const nx = DAYS[day.i + 1];
-    h += '<div class="card"><div class="sub">다음 날 (' + md(addDays(state.start, nx.i)) + ')</div><div><b>' + esc(segLabel(nx)) + '</b> · ' + esc(psLabel(nx)) + '</div></div>';
-  }
+    '<div class="stat"><b>' + fmt(wr) + ' / ' + fmt(wtt) + '장</b><span class="sub">' + (day.w === DAYS[tIdx].w ? '이번 주' : '이 주') + ' 읽은 장</span></div></div></div>';
+  const pv = cur > 0 ? DAYS[cur - 1] : null, nx = cur < NDAYS - 1 ? DAYS[cur + 1] : null;
+  h += '<div class="card wnav daynav"><button class="nav" data-daynav="-1" ' + (pv ? '' : 'disabled') + ' aria-label="이전 날">◀</button><div class="mid">' +
+    (nx ? '<div class="sub">다음 날 (' + md(addDays(state.start, nx.i)) + ')</div><div><b>' + esc(segLabel(nx)) + '</b> · ' + esc(psLabel(nx)) + '</div>' : '<div class="sub">마지막 날입니다</div>') +
+    '</div><button class="nav" data-daynav="1" ' + (nx ? '' : 'disabled') + ' aria-label="다음 날">▶</button></div>';
   return h;
 }
 
@@ -238,7 +239,7 @@ function render() {
   const r = totalRead();
   document.getElementById('topSub').textContent = '진도 ' + (r / TOTAL * 100).toFixed(1) + '% · ' + fmt(r) + ' / ' + TOTAL + '장';
 }
-function go(t) { tab = t; window.scrollTo(0, 0); render(); }
+function go(t) { tab = t; if (t === 'today') viewDay = null; window.scrollTo(0, 0); render(); }
 
 /* ---------- 이벤트 ---------- */
 document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); });
@@ -247,6 +248,7 @@ document.getElementById('view').addEventListener('click', e => {
   if (t.dataset.k) return toggleChapter(t.dataset.k);
   if (t.dataset.day) return toggleDay(+t.dataset.day);
   if (t.dataset.week !== undefined) { selWeek = +t.dataset.week; return go('week'); }
+  if (t.dataset.daynav) { const cur0 = viewDay === null ? clampIdx(todayIdx()) : viewDay; viewDay = Math.max(0, Math.min(NDAYS - 1, cur0 + +t.dataset.daynav)); window.scrollTo(0, 0); return render(); }
   if (t.dataset.wk) { selWeek = Math.max(0, Math.min(NWEEKS - 1, selWeek + +t.dataset.wk)); window.scrollTo(0, 0); return render(); }
   if (t.dataset.book !== undefined) { const b = +t.dataset.book; openBook = openBook === b ? null : b; return render(); }
   if (t.dataset.size) { state.size = +t.dataset.size; save(); return render(); }
@@ -263,6 +265,7 @@ document.getElementById('view').addEventListener('change', e => {
 function backupText() { return JSON.stringify({ app: 'gongdong-bible', version: 1, start: state.start, read: state.read }); }
 function act(a) {
   if (a === 'intro') return showIntro();
+  if (a === 'today') { viewDay = null; window.scrollTo(0, 0); return render(); }
   if (a === 'export') {
     const blob = new Blob([backupText()], { type: 'application/json' });
     const link = document.createElement('a'); link.href = URL.createObjectURL(blob);

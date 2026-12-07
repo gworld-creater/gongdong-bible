@@ -1,4 +1,4 @@
-const CACHE = 'gongdong-bible-v1';
+const CACHE = 'gongdong-bible-v2';
 const FILES = ['./', './index.html', './style.css', './config.js', './plan.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e79">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>공동체 성경읽기표</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-title" id="topTitle">성경 읽기표</div>
+  <div class="top-sub" id="topSub"></div>
+</header>
+<div id="warn" class="warn" hidden>이 브라우저에서는 저장이 막혀 있어 앱을 닫으면 체크가 사라집니다. 크롬에서 열어 주세요.</div>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="today" class="on"><span class="ic">✓</span>오늘</button>
+  <button data-tab="week"><span class="ic">▤</span>주간</button>
+  <button data-tab="prog"><span class="ic">◔</span>진도</button>
+  <button data-tab="set"><span class="ic">⚙</span>설정</button>
+</nav>
+<div id="intro" class="intro" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<script src="config.js"></script>
+<script src="plan.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
